@@ -733,7 +733,6 @@
     const raycaster = new THREE.Raycaster();
     const mouse = new THREE.Vector2();
 
-    // Helper functions for UK Standard Opening Dimensions
     function getOpeningWidth(type) {
       switch(type) {
         case 'bifold-180': return 1.8;
@@ -1106,7 +1105,9 @@
       });
 
       // Side & Vertical Dimension Lines for Openings
-      buildOpeningSideDimensions();
+      if (config.showDimensions) {
+        buildOpeningSideDimensions();
+      }
 
       // Roof Structure
       const overhang = config.overhang;
@@ -1652,7 +1653,7 @@
         return;
       }
 
-      config.openings.forEach((op, index) => {
+      config.openings.forEach((op) => {
         const item = document.createElement('div');
         item.className = `p-3 rounded-xl border ${selectedOpeningId === op.id ? 'border-emerald-500 bg-emerald-500/10' : 'border-zinc-800 bg-zinc-800/40'} flex flex-col gap-2 transition`;
         
@@ -1665,229 +1666,112 @@
         item.innerHTML = `
           <div class="flex items-center justify-between">
             <div class="flex items-center space-x-2">
-              <span class="text-xs font-bold text-emerald-400">#${index + 1}</span>
-              <div>
-                <div class="text-xs font-semibold text-zinc-200 capitalize">${getOpeningTitle(op.type)}</div>
-                <div class="text-[10px] text-zinc-400 capitalize">${detailStr}</div>
-              </div>
+              <span class="text-xs font-bold text-emerald-400 uppercase">${getOpeningTitle(op.type)}</span>
+              <span class="text-[10px] text-zinc-400 bg-zinc-900 border border-zinc-700 px-1.5 py-0.5 rounded font-mono uppercase">${op.wall}</span>
             </div>
             <div class="flex items-center space-x-1">
-              <button onclick="selectedOpeningId='${op.id}'; build3DRoom();" class="p-1.5 text-xs text-emerald-400 hover:bg-emerald-500/20 rounded-lg cursor-pointer" title="Focus 3D View">
-                <i class="fa-solid fa-location-crosshairs"></i>
+              <button onclick="selectedOpeningId='${op.id}'; enableMoveMode(); build3DRoom();" class="text-xs px-2 py-1 bg-emerald-500/20 hover:bg-emerald-500 text-emerald-400 hover:text-zinc-950 font-bold rounded-lg transition cursor-pointer">
+                Move
               </button>
-              <button onclick="removeOpening('${op.id}')" class="p-1.5 text-xs text-rose-400 hover:bg-rose-500/20 rounded-lg cursor-pointer" title="Remove">
-                <i class="fa-solid fa-trash-can"></i>
+              <button onclick="removeOpening('${op.id}')" class="text-xs px-2 py-1 bg-zinc-800 hover:bg-rose-500/20 text-rose-400 rounded-lg transition cursor-pointer">
+                <i class="fa-solid fa-trash"></i>
               </button>
             </div>
           </div>
-          
-          <div class="flex items-center justify-between pt-1.5 border-t border-zinc-800/80 text-xs">
-            <span class="text-[11px] text-zinc-400 font-medium">Positioned Wall:</span>
-            <select onchange="changeOpeningWall('${op.id}', this.value)" class="bg-zinc-900 border border-zinc-700 text-zinc-200 text-xs rounded-lg px-2 py-1 outline-none focus:border-emerald-500">
-              <option value="front" ${op.wall === 'front' ? 'selected' : ''}>Front Wall</option>
-              <option value="left" ${op.wall === 'left' ? 'selected' : ''}>Left Side Wall</option>
-              <option value="right" ${op.wall === 'right' ? 'selected' : ''}>Right Side Wall</option>
-              <option value="back" ${op.wall === 'back' ? 'selected' : ''}>Back Wall</option>
-            </select>
+          <div class="flex items-center justify-between text-[11px] text-zinc-400">
+            <span>${detailStr}</span>
+            <div class="flex gap-1">
+              <button onclick="changeOpeningWall('${op.id}', 'front')" class="px-1.5 py-0.5 rounded ${op.wall==='front'?'bg-emerald-500 text-zinc-950 font-bold':'bg-zinc-800 hover:text-white'}">F</button>
+              <button onclick="changeOpeningWall('${op.id}', 'left')" class="px-1.5 py-0.5 rounded ${op.wall==='left'?'bg-emerald-500 text-zinc-950 font-bold':'bg-zinc-800 hover:text-white'}">L</button>
+              <button onclick="changeOpeningWall('${op.id}', 'right')" class="px-1.5 py-0.5 rounded ${op.wall==='right'?'bg-emerald-500 text-zinc-950 font-bold':'bg-zinc-800 hover:text-white'}">R</button>
+              <button onclick="changeOpeningWall('${op.id}', 'back')" class="px-1.5 py-0.5 rounded ${op.wall==='back'?'bg-emerald-500 text-zinc-950 font-bold':'bg-zinc-800 hover:text-white'}">B</button>
+            </div>
           </div>
         `;
         container.appendChild(item);
       });
     }
 
-    function calculatePrice() {
-      const area = config.width * config.depth;
-      let basePrice = area * 750;
-
-      if (config.cladding === 'oak') basePrice += area * 12;
-      else if (config.cladding === 'composite') basePrice += area * 35;
-      else if (config.cladding === 'render') basePrice += area * 25;
-
-      config.openings.forEach(op => {
-        switch(op.type) {
-          case 'bifold-180': basePrice += 1850; break;
-          case 'bifold-240': basePrice += 2100; break;
-          case 'bifold-wide': basePrice += 2450; break;
-          case 'bifold-360': basePrice += 3100; break;
-          case 'sliding-180': basePrice += 1550; break;
-          case 'sliding-210': basePrice += 1750; break;
-          case 'sliding-240': basePrice += 1950; break;
-          case 'french-150': basePrice += 1280; break;
-          case 'french-180': basePrice += 1420; break;
-          case 'single-door': basePrice += 780; break;
-          case 'window-high-120': basePrice += 480; break;
-          case 'window-high-180': basePrice += 580; break;
-          case 'window-casement-60': basePrice += 390; break;
-          case 'window-casement-120': basePrice += 510; break;
-          case 'window-tall-60': basePrice += 490; break;
-          case 'window-tall-80': basePrice += 590; break;
-          default: basePrice += 500;
-        }
-      });
-
-      if (config.hasDecking) basePrice += config.width * 1.2 * 120;
-      if (config.hasHeating) basePrice += area * 45;
-
-      const totalEl = document.getElementById('price-total');
-      const sqmEl = document.getElementById('price-sqm');
-      const areaBadge = document.getElementById('badge-area');
-      const fpBadge = document.getElementById('badge-footprint');
-      const modalSize = document.getElementById('modal-size');
-      const modalClad = document.getElementById('modal-clad');
-      const modalPrice = document.getElementById('modal-price');
-
-      const formattedTotal = '£' + Math.round(basePrice).toLocaleString();
-      const formattedSqm = '£' + Math.round(basePrice / area).toLocaleString() + ' / m²';
-
-      if (totalEl) totalEl.innerText = formattedTotal;
-      if (sqmEl) sqmEl.innerText = formattedSqm;
-      if (areaBadge) areaBadge.innerText = area.toFixed(2) + ' m²';
-      if (fpBadge) fpBadge.innerText = `${config.width.toFixed(2)}m × ${config.depth.toFixed(2)}m`;
-      if (modalSize) modalSize.innerText = `${config.width.toFixed(2)}m x ${config.depth.toFixed(2)}m`;
-      if (modalClad) modalClad.innerText = config.cladding.toUpperCase();
-      if (modalPrice) modalPrice.innerText = formattedTotal;
-    }
-
-    canvas.addEventListener('pointerdown', (e) => {
-      const p = getPointerPos(e);
-      mouse.x = p.x;
-      mouse.y = p.y;
-
-      raycaster.setFromCamera(mouse, camera);
-      const intersects = raycaster.intersectObjects(draggableObjects, true);
-
-      if (intersects.length > 0) {
-        const hitObj = intersects[0].object;
-        if (hitObj.userData && hitObj.userData.openingId) {
-          const clickedId = hitObj.userData.openingId;
-
-          if (selectedOpeningId !== clickedId) {
-            selectedOpeningId = clickedId;
-            isMoveModeActive = false;
-            build3DRoom();
-            return;
-          }
-
-          if (isMoveModeActive) {
-            isDraggingOpening = true;
-            draggedOpeningId = clickedId;
-            controls.enabled = false;
-
-            const op = config.openings.find(o => o.id === draggedOpeningId);
-            if (op) {
-              if (op.wall === 'front') {
-                dragWallPlane.setFromNormalAndCoplanarPoint(new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 0, config.depth / 2));
-              } else if (op.wall === 'back') {
-                dragWallPlane.setFromNormalAndCoplanarPoint(new THREE.Vector3(0, 0, -1), new THREE.Vector3(0, 0, -config.depth / 2));
-              } else if (op.wall === 'left') {
-                dragWallPlane.setFromNormalAndCoplanarPoint(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(-config.width / 2, 0, 0));
-              } else if (op.wall === 'right') {
-                dragWallPlane.setFromNormalAndCoplanarPoint(new THREE.Vector3(1, 0, 0), new THREE.Vector3(config.width / 2, 0, 0));
-              }
-            }
-            canvas.style.cursor = 'grabbing';
-          }
-        }
-      } else {
-        if (!isEditingDimension && selectedOpeningId) {
-          deselectOpening();
-        }
-      }
-    });
-
-    canvas.addEventListener('pointermove', (e) => {
-      const p = getPointerPos(e);
-      mouse.x = p.x;
-      mouse.y = p.y;
-
-      if (isDraggingOpening && draggedOpeningId && isMoveModeActive) {
-        raycaster.setFromCamera(mouse, camera);
-        if (raycaster.ray.intersectPlane(dragWallPlane, dragPlaneIntersect)) {
-          const op = config.openings.find(o => o.id === draggedOpeningId);
-          if (op) {
-            const wallMax = (op.wall === 'front' || op.wall === 'back') ? config.width : config.depth;
-            const opW = getOpeningWidth(op.type);
-            const opH = getOpeningHeight(op.type);
-
-            const minX = - (wallMax / 2) + (opW / 2) + 0.1;
-            const maxX = (wallMax / 2) - (opW / 2) - 0.1;
-
-            let rawX = 0;
-            if (op.wall === 'front') rawX = dragPlaneIntersect.x;
-            else if (op.wall === 'back') rawX = -dragPlaneIntersect.x;
-            else if (op.wall === 'left') rawX = dragPlaneIntersect.z;
-            else if (op.wall === 'right') rawX = -dragPlaneIntersect.z;
-
-            op.x = Math.max(minX, Math.min(maxX, rawX));
-
-            // Vertical movement support for windows
-            if (op.type.startsWith('window')) {
-              const minY = 0.20 + (opH / 2) + 0.05; // 5cm floor clearance
-              const maxY = (config.height + 0.20) - (opH / 2) - 0.05; // 5cm ceiling clearance
-              op.y = Math.max(minY, Math.min(maxY, dragPlaneIntersect.y));
-            }
-
-            build3DRoom();
-            renderPlacedOpeningsList();
-          }
-        }
-      } else {
-        raycaster.setFromCamera(mouse, camera);
-        const intersects = raycaster.intersectObjects(draggableObjects, true);
-        if (intersects.length > 0) {
-          canvas.style.cursor = isMoveModeActive ? 'grab' : 'pointer';
-        } else {
-          canvas.style.cursor = 'default';
-        }
-      }
-      
-      updateOverlayUI();
-    });
-
-    const stopDragging = () => {
-      if (isDraggingOpening) {
-        isDraggingOpening = false;
-        draggedOpeningId = null;
-        controls.enabled = true;
-        canvas.style.cursor = 'default';
-        build3DRoom();
-      }
-    };
-
-    canvas.addEventListener('pointerup', stopDragging);
-    canvas.addEventListener('pointerleave', stopDragging);
-
     function toggleDecking() {
-      config.hasDecking = document.getElementById('check-decking').checked;
+      const el = document.getElementById('check-decking');
+      if (el) config.hasDecking = el.checked;
       build3DRoom();
     }
 
     function toggleFurniture() {
-      config.showFurniture = document.getElementById('check-interior-furniture').checked;
+      const el = document.getElementById('check-interior-furniture');
+      if (el) config.showFurniture = el.checked;
       build3DRoom();
     }
 
     function toggleDimensionsOverlay() {
-      config.showDimensions = document.getElementById('check-dimensions').checked;
+      const el = document.getElementById('check-dimensions');
+      if (el) config.showDimensions = el.checked;
       build3DRoom();
     }
 
+    function calculatePrice() {
+      const area = config.width * config.depth;
+      let basePrice = area * 680;
+
+      if (config.cladding === 'oak') basePrice += area * 12;
+      if (config.cladding === 'composite') basePrice += area * 35;
+      if (config.cladding === 'render') basePrice += area * 25;
+
+      config.openings.forEach(op => {
+        if (op.type === 'bifold-180') basePrice += 1850;
+        else if (op.type === 'bifold-240') basePrice += 2100;
+        else if (op.type === 'bifold-wide') basePrice += 2450;
+        else if (op.type === 'bifold-360') basePrice += 3100;
+        else if (op.type.startsWith('sliding')) basePrice += 1750;
+        else if (op.type.startsWith('french')) basePrice += 1350;
+        else if (op.type.startsWith('single')) basePrice += 780;
+        else if (op.type.startsWith('window-high')) basePrice += 520;
+        else if (op.type.startsWith('window-casement')) basePrice += 450;
+        else if (op.type.startsWith('window-tall')) basePrice += 550;
+      });
+
+      if (config.hasDecking) basePrice += 850;
+      const heatingEl = document.getElementById('check-heating');
+      if (heatingEl && heatingEl.checked) basePrice += area * 45;
+
+      const rounded = Math.round(basePrice);
+      const perSqm = Math.round(rounded / area);
+
+      const totalEl = document.getElementById('price-total');
+      const sqmEl = document.getElementById('price-sqm');
+      const areaBadge = document.getElementById('badge-area');
+      const footBadge = document.getElementById('badge-footprint');
+
+      if (totalEl) totalEl.innerText = `£${rounded.toLocaleString('en-GB')}`;
+      if (sqmEl) sqmEl.innerText = `£${perSqm} / m²`;
+      if (areaBadge) areaBadge.innerText = `${area.toFixed(2)} m²`;
+      if (footBadge) footBadge.innerText = `${config.width.toFixed(2)}m × ${config.depth.toFixed(2)}m`;
+    }
+
     function setCameraView(view) {
+      document.querySelectorAll('.cam-btn').forEach(btn => {
+        btn.classList.remove('bg-emerald-500', 'text-white');
+        btn.classList.add('text-slate-600');
+      });
+      event.currentTarget.classList.add('bg-emerald-500', 'text-white');
+      event.currentTarget.classList.remove('text-slate-600');
+
       const w = config.width;
       const d = config.depth;
 
       if (view === '3d') {
-        camera.position.set(w * 1.8, 4.2, d * 2.1);
-        controls.target.set(0, 1.2, 0);
+        camera.position.set(8.5, 4.2, 9.5);
+        controls.target.set(0, 1.3, 0);
       } else if (view === 'top') {
-        camera.position.set(0, Math.max(w, d) * 2.2, 0.01);
+        camera.position.set(0, 12, 0.001);
         controls.target.set(0, 0, 0);
       } else if (view === 'front') {
-        camera.position.set(0, 1.5, d * 2.2);
-        controls.target.set(0, 1.5, 0);
+        camera.position.set(0, 1.8, d * 2.2);
+        controls.target.set(0, 1.3, 0);
       } else if (view === 'interior') {
-        camera.position.set(0, 1.3, d/2 - 0.4);
-        controls.target.set(0, 1.3, -d/2);
+        camera.position.set(0, 1.5, d / 2 - 0.4);
+        controls.target.set(0, 1.3, -d / 2 + 0.5);
       }
       controls.update();
     }
@@ -1897,64 +1781,158 @@
       config.depth = 3.5;
       config.height = 2.74;
       config.overhang = 0.40;
-      config.roofType = 'flat';
       config.cladding = 'cedar';
-      config.targetWall = 'front';
       config.openings = [
         { id: '1', type: 'bifold-240', wall: 'front', x: 0 },
         { id: '2', type: 'window-high-120', wall: 'right', x: 0.8, y: 1.95 }
       ];
-      
+
       document.getElementById('input-width').value = 4.5;
       document.getElementById('input-depth').value = 3.5;
       document.getElementById('input-height').value = 2.74;
+      document.getElementById('input-overhang').value = 0.4;
       document.getElementById('val-width').innerText = '4.50 m';
       document.getElementById('val-depth').innerText = '3.50 m';
       document.getElementById('val-height').innerText = '2.74 m';
+      document.getElementById('val-overhang').innerText = '0.40 m';
 
-      setTargetWall('front');
+      setCladding('cedar');
       renderPlacedOpeningsList();
       build3DRoom();
     }
 
     function openQuoteModal() {
-      document.getElementById('quote-modal').classList.remove('hidden');
+      const modal = document.getElementById('quote-modal');
+      const sizeEl = document.getElementById('modal-size');
+      const cladEl = document.getElementById('modal-clad');
+      const priceEl = document.getElementById('modal-price');
+
+      if (sizeEl) sizeEl.innerText = `${config.width}m x ${config.depth}m (${(config.width*config.depth).toFixed(1)}m²)`;
+      if (cladEl) cladEl.innerText = config.cladding.toUpperCase();
+      if (priceEl) priceEl.innerText = document.getElementById('price-total').innerText;
+
+      if (modal) modal.classList.remove('hidden');
     }
+
     function closeQuoteModal() {
-      document.getElementById('quote-modal').classList.add('hidden');
+      const modal = document.getElementById('quote-modal');
+      if (modal) modal.classList.add('hidden');
     }
+
     function submitQuote() {
-      closeQuoteModal();
+      const modal = document.getElementById('quote-modal');
+      if (modal) modal.classList.add('hidden');
     }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      const pos = getPointerPos(e);
+      mouse.x = pos.x;
+      mouse.y = pos.y;
+
+      raycaster.setFromCamera(mouse, camera);
+      const intersects = raycaster.intersectObjects(draggableObjects, true);
+
+      if (intersects.length > 0) {
+        const hitObj = intersects[0].object;
+        if (hitObj.userData && hitObj.userData.openingId) {
+          selectedOpeningId = hitObj.userData.openingId;
+          const op = config.openings.find(o => o.id === selectedOpeningId);
+
+          if (isMoveModeActive && op) {
+            isDraggingOpening = true;
+            draggedOpeningId = selectedOpeningId;
+            controls.enabled = false;
+
+            // Define wall dragging plane
+            if (op.wall === 'front') {
+              dragWallPlane.setComponents(0, 0, 1, -config.depth / 2);
+            } else if (op.wall === 'back') {
+              dragWallPlane.setComponents(0, 0, -1, -config.depth / 2);
+            } else if (op.wall === 'left') {
+              dragWallPlane.setComponents(-1, 0, 0, -config.width / 2);
+            } else if (op.wall === 'right') {
+              dragWallPlane.setComponents(1, 0, 0, -config.width / 2);
+            }
+          }
+
+          overlayStateKey = '';
+          build3DRoom();
+        }
+      }
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (isDraggingOpening && draggedOpeningId) {
+        const pos = getPointerPos(e);
+        mouse.x = pos.x;
+        mouse.y = pos.y;
+
+        raycaster.setFromCamera(mouse, camera);
+        if (raycaster.ray.intersectPlane(dragWallPlane, dragPlaneIntersect)) {
+          const op = config.openings.find(o => o.id === draggedOpeningId);
+          if (op) {
+            const wallMax = (op.wall === 'front' || op.wall === 'back') ? config.width : config.depth;
+            const opW = getOpeningWidth(op.type);
+            const opH = getOpeningHeight(op.type);
+
+            const minX = -(wallMax / 2) + (opW / 2) + 0.1;
+            const maxX = (wallMax / 2) - (opW / 2) - 0.1;
+
+            if (op.wall === 'front') op.x = Math.max(minX, Math.min(maxX, dragPlaneIntersect.x));
+            else if (op.wall === 'back') op.x = Math.max(minX, Math.min(maxX, -dragPlaneIntersect.x));
+            else if (op.wall === 'left') op.x = Math.max(minX, Math.min(maxX, dragPlaneIntersect.z));
+            else if (op.wall === 'right') op.x = Math.max(minX, Math.min(maxX, -dragPlaneIntersect.z));
+
+            // Vertical Dragging logic for windows
+            if (op.type.startsWith('window')) {
+              const minY = 0.20 + (opH / 2) + 0.05;
+              const maxY = (config.height + 0.20) - (opH / 2) - 0.05;
+              op.y = Math.max(minY, Math.min(maxY, dragPlaneIntersect.y));
+            }
+
+            renderPlacedOpeningsList();
+            build3DRoom();
+          }
+        }
+      }
+    });
+
+    window.addEventListener('pointerup', () => {
+      if (isDraggingOpening) {
+        isDraggingOpening = false;
+        draggedOpeningId = null;
+        controls.enabled = true;
+      }
+    });
 
     document.getElementById('input-width').addEventListener('input', (e) => {
       config.width = parseFloat(e.target.value);
-      document.getElementById('val-width').innerText = config.width.toFixed(2) + ' m';
+      document.getElementById('val-width').innerText = `${config.width.toFixed(2)} m`;
       build3DRoom();
     });
 
     document.getElementById('input-depth').addEventListener('input', (e) => {
       config.depth = parseFloat(e.target.value);
-      document.getElementById('val-depth').innerText = config.depth.toFixed(2) + ' m';
+      document.getElementById('val-depth').innerText = `${config.depth.toFixed(2)} m`;
       build3DRoom();
     });
 
     document.getElementById('input-height').addEventListener('input', (e) => {
       config.height = parseFloat(e.target.value);
-      document.getElementById('val-height').innerText = config.height.toFixed(2) + ' m';
+      document.getElementById('val-height').innerText = `${config.height.toFixed(2)} m`;
       build3DRoom();
     });
 
     document.getElementById('input-overhang').addEventListener('input', (e) => {
       config.overhang = parseFloat(e.target.value);
-      document.getElementById('val-overhang').innerText = config.overhang.toFixed(2) + ' m';
+      document.getElementById('val-overhang').innerText = `${config.overhang.toFixed(2)} m`;
       build3DRoom();
     });
 
     document.getElementById('sun-slider').addEventListener('input', (e) => {
       const angle = parseFloat(e.target.value);
-      sunLight.position.x = Math.cos(angle) * 16;
-      sunLight.position.z = Math.sin(angle) * 16;
+      sunLight.position.x = Math.cos(angle) * 20;
+      sunLight.position.z = Math.sin(angle) * 20;
     });
 
     function animate() {
@@ -1964,13 +1942,12 @@
       renderer.render(scene, camera);
     }
 
-    window.addEventListener('load', () => {
+    window.onload = function() {
       updateCanvasSize();
       renderPlacedOpeningsList();
       build3DRoom();
-      setCameraView('3d');
       animate();
-    });
+    };
   </script>
 </body>
 </html>
